@@ -39,10 +39,29 @@ export const searchScreenStyle = StyleSheet.create({
     paddingBottom: 10,
   },
 
+  recentHeader: {
+    flexDirection: "row",
+    gap: 10,
+    justifyContent: "space-between",
+    paddingBottom: 20,
+  },
+
+  recentDeleteBtn: {
+    flexDirection: "row",
+    gap: 5,
+    backgroundColor: "#cb4848",
+    padding: 2,
+    borderRadius: 5,
+
+    textColor: {
+      color: "#fff",
+      fontSize: 12,
+    },
+  },
+
   recentTitle: {
     fontSize: 16,
     textTransform: "uppercase",
-    paddingBottom: 20,
   },
 
   recentList: {
@@ -77,6 +96,130 @@ export const searchScreenStyle = StyleSheet.create({
 
     emptyListText: {
       fontSize: 18,
+    },
+  },
+
+  resultContainer: {
+    flex: 1,
+    gap: 10,
+  },
+
+  resultBackBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#f4f4f4",
+    padding: 5,
+    borderRadius: 10,
+    width: "20%",
+  },
+
+  resultWordTitle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 20,
+
+    resultWord: {
+      flex: 1,
+      gap: 6,
+    },
+
+    word: {
+      fontSize: 30,
+      textTransform: "capitalize",
+      fontWeight: 600,
+    },
+
+    metaWord: {
+      color: "#555",
+    },
+
+    transalteWord: {
+      fontSize: 16,
+    },
+
+    posContainer: {
+      flexDirection: "row",
+      gap: 5,
+      flexWrap: "wrap",
+    },
+
+    voiceBtn: {
+      marginRight: 20,
+      backgroundColor: "#f4f4f4",
+      padding: 10,
+      borderRadius: 50,
+    },
+  },
+
+  list: {
+    backgroundColor: "#f4f4f4",
+    padding: 5,
+    borderRadius: 10,
+  },
+
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: 600,
+    textTransform: "uppercase",
+  },
+
+  sectionContainer: {
+    paddingTop: 20,
+    gap: 15,
+  },
+
+  meaningListContainer: {
+    gap: 10,
+  },
+
+  meaningList: {
+    marginLeft: 10,
+    paddingLeft: 10,
+    borderLeftWidth: 2,
+  },
+
+  exampleList: {
+    gap: 6,
+    flexDirection: "row",
+    paddingLeft: 10,
+  },
+
+  sectionList: {
+    gap: 6,
+    flexDirection: "row",
+    paddingLeft: 10,
+    flexWrap: "wrap",
+  },
+
+  footerBtns: {
+    flexDirection: "row",
+    gap: 15,
+    marginBottom: 20,
+  },
+
+  footerbtn: {
+    padding: 15,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 15,
+  },
+
+  primarybtn: {
+    backgroundColor: "#007AFF",
+
+    btnText: {
+      fontSize: 16,
+      color: "#fff",
+    },
+  },
+
+  secondarybtn: {
+    backgroundColor: "#f4f4f4",
+    btnText: {
+      fontSize: 16,
     },
   },
 });
