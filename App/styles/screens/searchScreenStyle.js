@@ -118,6 +118,7 @@ export const searchScreenStyle = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 20,
+    paddingTop: 10,
 
     resultWord: {
       flex: 1,
