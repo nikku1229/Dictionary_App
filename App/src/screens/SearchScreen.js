@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer } from "expo-audio";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { constStyles } from "../../styles/global/const";
 import { searchScreenStyle } from "../../styles/screens/searchScreenStyle";
@@ -25,26 +26,41 @@ function SearchScreen() {
   const [recentHistory, setRecentHistory] = useState([]);
   const [result, setResult] = useState(null);
 
-  const saveRecent = (word) => {
+  useEffect(() => {
+    loadRecentHistory();
+  }, []);
+
+  const loadRecentHistory = async () => {
+    try {
+      const stored = await AsyncStorage.getItem("recentHistory");
+      if (stored && stored.length > 0) {
+        setRecentHistory(JSON.parse(stored));
+      }
+    } catch (err) {
+      console.error("Error loading recent history:", err);
+    }
+  };
+
+  const saveRecent = async (word) => {
     try {
       let updated = [word, ...recentHistory.filter((w) => w !== word)];
       if (updated.length > 20) updated = updated.slice(0, 20);
+      await AsyncStorage.setItem("recentHistory", JSON.stringify(updated));
       setRecentHistory(updated);
-      // await AsyncStorage.setItem('recentHistory', JSON.stringify(updated));
     } catch (error) {
       console.error("Error saving recent word:", error);
     }
   };
 
-  const handleSearch = async () => {
-    if (!searchInput.trim()) return;
+  const handleSearch = async (word) => {
+    if (!word.trim()) return;
 
     setLoading(true);
 
     try {
-      saveRecent(searchInput);
+      saveRecent(word);
       setSearchInput("");
-      const res = await searchWord(searchInput);
+      const res = await searchWord(word);
       const parseData = res[0];
       const filteredData = filterData(parseData);
       setResult(filteredData);
@@ -52,6 +68,15 @@ function SearchScreen() {
       console.log(error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleClearRecent = async () => {
+    try {
+      await AsyncStorage.removeItem("recentHistory");
+      setRecentHistory([]);
+    } catch (error) {
+      console.error("Error clearing recent history:", error);
     }
   };
 
@@ -81,12 +106,12 @@ function SearchScreen() {
           autoCorrect={false}
           value={searchInput}
           onChangeText={setSearchInput}
-          onSubmitEditing={handleSearch}
+          onSubmitEditing={() => handleSearch(searchInput)}
           returnKeyType="search"
           ref={inputRef}
         />
         <TouchableOpacity
-          onPress={handleSearch}
+          onPress={() => handleSearch(searchInput)}
           style={[constStyles.inputIcon, searchScreenStyle.inputArrowIcon]}
           disabled={loading}
         >
@@ -253,7 +278,7 @@ function SearchScreen() {
 
               <TouchableOpacity
                 style={[searchScreenStyle.recentDeleteBtn]}
-                onPress={() => setRecentHistory([])}
+                onPress={handleClearRecent}
               >
                 <Ionicons name="trash-outline" size={12} color="white" />
                 <Text style={[searchScreenStyle.recentDeleteBtn.textColor]}>
@@ -272,6 +297,7 @@ function SearchScreen() {
                     <TouchableOpacity
                       key={index}
                       style={[searchScreenStyle.recentListCard]}
+                      onPress={() => handleSearch(recent)}
                     >
                       <Ionicons
                         name="refresh"
@@ -294,7 +320,7 @@ function SearchScreen() {
                   <View style={[searchScreenStyle.emptyList]}>
                     <Ionicons name="pencil" size={30} />
                     <Text style={[searchScreenStyle.emptyList.emptyListText]}>
-                      Search your first word
+                      Search your word
                     </Text>
                   </View>
                 )}
