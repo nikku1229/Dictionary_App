@@ -15,11 +15,15 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { constStyles } from "../../styles/global/const";
 import { searchScreenStyle } from "../../styles/screens/searchScreenStyle";
 
+import useSearchStore from "../store/useSearchStore";
 import { searchWord } from "../service/api";
 import { filterData } from "../utils/common";
 
 function SearchScreen() {
   const inputRef = useRef(null);
+
+  // const { recentHistory } = useSearchStore();
+  // console.log(recentHistory);
 
   const [searchInput, setSearchInput] = useState("");
   const [loading, setLoading] = useState(false);
