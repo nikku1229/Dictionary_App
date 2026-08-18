@@ -16,18 +16,17 @@ import { constStyles } from "../../styles/global/const";
 import { searchScreenStyle } from "../../styles/screens/searchScreenStyle";
 
 import useSearchStore from "../store/useSearchStore";
-import { searchWord } from "../service/api";
+import { searchWord, translateWord } from "../service/api";
 import { filterData } from "../utils/common";
 
 function SearchScreen() {
   const inputRef = useRef(null);
 
-  // const { recentHistory } = useSearchStore();
-  // console.log(recentHistory);
+  const recentHistory = useSearchStore((state) => state.recentHistory);
+  const setRecentHistory = useSearchStore((state) => state.setRecentHistory);
 
   const [searchInput, setSearchInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [recentHistory, setRecentHistory] = useState([]);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -60,14 +59,42 @@ function SearchScreen() {
     if (!word.trim()) return;
 
     setLoading(true);
+    setResult(null);
 
     try {
       saveRecent(word);
       setSearchInput("");
-      const res = await searchWord(word);
-      const parseData = res[0];
-      const filteredData = filterData(parseData);
-      setResult(filteredData);
+
+      const [dictResponse, transResponse] = await Promise.all([
+        searchWord(word).catch((err) => {
+          console.error("Dictionary API error:", err);
+          return null;
+        }),
+        translateWord(word).catch((err) => {
+          console.error("Translation API error:", err);
+          return null; // Return null if translation fails
+        }),
+      ]);
+
+      console.log("Dict:", dictResponse);
+      console.log("Translate:", transResponse);
+
+      if (dictResponse && dictResponse.length > 0) {
+        const filteredData = filterData(dictResponse[0]);
+
+        // Add translation to filtered data if available
+        if (transResponse) {
+          filteredData.hindi = transResponse.translated_text;
+        }
+
+        setResult(filteredData);
+      }
+
+      // const res = await searchWord(word);
+      // const translate_res = await transalteWord(word);
+      // const parseData = res[0];
+      // const filteredData = filterData(parseData);
+      // setResult(filteredData);
     } catch (error) {
       console.log(error);
     } finally {
@@ -152,14 +179,16 @@ function SearchScreen() {
                 <Text style={[searchScreenStyle.resultWordTitle.word]}>
                   {result.word}
                 </Text>
-                <Text
-                  style={[
-                    searchScreenStyle.resultWordTitle.metaWord,
-                    searchScreenStyle.resultWordTitle.transalteWord,
-                  ]}
-                >
-                  Hindi Meaning
-                </Text>
+                {result?.hindi?.length !== 0 && (
+                  <Text
+                    style={[
+                      searchScreenStyle.resultWordTitle.metaWord,
+                      searchScreenStyle.resultWordTitle.transalteWord,
+                    ]}
+                  >
+                    {result.hindi}
+                  </Text>
+                )}
                 <View style={[searchScreenStyle.resultWordTitle.posContainer]}>
                   {result.partOfSpeech.map((pos, i) => (
                     <Text

@@ -8,6 +8,7 @@ export const filterData = (data) => {
     antonyms: [],
     sourceUrls: [],
     partOfSpeech: [],
+    hindi: "",
   };
 
   // Basic info

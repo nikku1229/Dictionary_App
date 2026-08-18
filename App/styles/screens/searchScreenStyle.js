@@ -136,7 +136,7 @@ export const searchScreenStyle = StyleSheet.create({
     },
 
     transalteWord: {
-      fontSize: 16,
+      fontSize: 22,
     },
 
     posContainer: {
