@@ -12,6 +12,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer } from "expo-audio";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import ResultSkeletonLoader from "../components/Loaders/ResultSkeletonLoader";
+
 import { constStyles } from "../../styles/global/const";
 import { searchScreenStyle } from "../../styles/screens/searchScreenStyle";
 
@@ -76,25 +78,15 @@ function SearchScreen() {
         }),
       ]);
 
-      console.log("Dict:", dictResponse);
-      console.log("Translate:", transResponse);
-
       if (dictResponse && dictResponse.length > 0) {
         const filteredData = filterData(dictResponse[0]);
 
-        // Add translation to filtered data if available
         if (transResponse) {
           filteredData.hindi = transResponse.translated_text;
         }
 
         setResult(filteredData);
       }
-
-      // const res = await searchWord(word);
-      // const translate_res = await transalteWord(word);
-      // const parseData = res[0];
-      // const filteredData = filterData(parseData);
-      // setResult(filteredData);
     } catch (error) {
       console.log(error);
     } finally {
@@ -158,7 +150,7 @@ function SearchScreen() {
         {loading ? (
           <>
             <View>
-              <Text>Searching......</Text>
+              <ResultSkeletonLoader />
             </View>
           </>
         ) : result ? (
