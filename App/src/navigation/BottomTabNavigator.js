@@ -4,7 +4,7 @@ import { MaterialIcons, Ionicons } from "@expo/vector-icons";
 
 import SearchScreen from "../screens/SearchScreen";
 import FavoritesScreen from "../screens/FavoritesScreen";
-import HistoryScreen from "../screens/HistoryScreen";
+import BrowserScreen from "../screens/BrowserScreen";
 import SettingsScreen from "../screens/SettingsScreen";
 
 import { navigationStyle } from "../../styles/navigation/navigationStyle";
@@ -43,7 +43,7 @@ export default function BottomTabNavigator() {
       })}
     >
       <Tab.Screen name="Search" component={SearchScreen} />
-      <Tab.Screen name="Browse" component={HistoryScreen} />
+      <Tab.Screen name="Browse" component={BrowserScreen} />
       <Tab.Screen name="Favorites" component={FavoritesScreen} />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>

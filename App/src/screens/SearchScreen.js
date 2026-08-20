@@ -12,7 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer } from "expo-audio";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import ResultSkeletonLoader from "../components/Loaders/ResultSkeletonLoader";
+import ResultSkeletonLoader from "../components/loaders/ResultSkeletonLoader";
 
 import { constStyles } from "../../styles/global/const";
 import { searchScreenStyle } from "../../styles/screens/searchScreenStyle";
@@ -74,7 +74,7 @@ function SearchScreen() {
         }),
         translateWord(word).catch((err) => {
           console.error("Translation API error:", err);
-          return null; // Return null if translation fails
+          return null;
         }),
       ]);
 
