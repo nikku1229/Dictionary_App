@@ -2,12 +2,12 @@ import React from "react";
 import { View, Text } from "react-native";
 
 import { constStyles } from "../../styles/global/const";
-import { searchScreenStyle } from "../../styles/screens/searchScreenStyle";
+import { settingScreenStyle } from "../../styles/screens/settingScreenStyle";
 
 function SettingScreen() {
   return (
-    <View style={[constStyles.flexDefault, searchScreenStyle.container]}>
-      <Text>SettingScreen</Text>
+    <View style={[constStyles.flexDefault, settingScreenStyle.container]}>
+      <Text style={[settingScreenStyle.text]}>Still working on it....</Text>
     </View>
   );
 }

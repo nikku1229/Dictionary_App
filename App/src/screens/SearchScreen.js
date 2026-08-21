@@ -26,6 +26,10 @@ function SearchScreen() {
 
   const recentHistory = useSearchStore((state) => state.recentHistory);
   const setRecentHistory = useSearchStore((state) => state.setRecentHistory);
+  const favouriteSearch = useSearchStore((state) => state.favouriteSearch);
+  const setFavouriteSearch = useSearchStore(
+    (state) => state.setFavouriteSearch,
+  );
 
   const [searchInput, setSearchInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -109,6 +113,39 @@ function SearchScreen() {
     if (result?.audio) {
       player.seekTo(0);
       player.play();
+    }
+  };
+
+  const checkFavourite = (favourite) => {
+    return favouriteSearch.includes(favourite);
+  };
+
+  const handleFavourite = async (favourite) => {
+    if (!favourite) return;
+
+    const isFavourite = checkFavourite(favourite);
+
+    if (isFavourite) {
+      try {
+        const updated = favouriteSearch.filter((f) => f !== favourite);
+
+        await AsyncStorage.setItem("favouriteWord", JSON.stringify(updated));
+        setFavouriteSearch(updated);
+      } catch (error) {
+        console.error("Error removing word to favourites:", error);
+      }
+    } else {
+      try {
+        const updated = [
+          favourite,
+          ...favouriteSearch.filter((f) => f !== favourite),
+        ];
+
+        await AsyncStorage.setItem("favouriteWord", JSON.stringify(updated));
+        setFavouriteSearch(updated);
+      } catch (error) {
+        console.error("Error adding word to favourites:", error);
+      }
     }
   };
 
@@ -271,10 +308,21 @@ function SearchScreen() {
                   searchScreenStyle.footerbtn,
                   searchScreenStyle.primarybtn,
                 ]}
+                onPress={() => handleFavourite(result.word)}
               >
-                <Ionicons name="bookmark-outline" size={18} color="#fff" />
+                <Ionicons
+                  name={
+                    checkFavourite(result?.word)
+                      ? "bookmark"
+                      : "bookmark-outline"
+                  }
+                  size={18}
+                  color="#fff"
+                />
                 <Text style={[searchScreenStyle.primarybtn.btnText]}>
-                  Add to favourite
+                  {checkFavourite(result?.word)
+                    ? "Remove favourite"
+                    : "Add to favourite"}
                 </Text>
               </TouchableOpacity>
 
@@ -338,6 +386,9 @@ function SearchScreen() {
                       >
                         {recent}
                       </Text>
+                      {checkFavourite(recent) && (
+                        <Ionicons name="heart-circle-outline" size={16} />
+                      )}
                       <Ionicons name="chevron-forward-outline" size={16} />
                     </TouchableOpacity>
                   ))
