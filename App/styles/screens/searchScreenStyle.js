@@ -79,6 +79,7 @@ export const searchScreenStyle = StyleSheet.create({
     recentListText: {
       fontSize: 18,
       flex: 1,
+      textTransform: "capitalize",
     },
 
     recentListIcon: {
@@ -136,7 +137,7 @@ export const searchScreenStyle = StyleSheet.create({
     },
 
     transalteWord: {
-      fontSize: 16,
+      fontSize: 22,
     },
 
     posContainer: {

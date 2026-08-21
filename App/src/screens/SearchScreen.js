@@ -12,22 +12,27 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer } from "expo-audio";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import ResultSkeletonLoader from "../components/loaders/ResultSkeletonLoader";
+
 import { constStyles } from "../../styles/global/const";
 import { searchScreenStyle } from "../../styles/screens/searchScreenStyle";
 
 import useSearchStore from "../store/useSearchStore";
-import { searchWord } from "../service/api";
+import { searchWord, translateWord } from "../service/api";
 import { filterData } from "../utils/common";
 
 function SearchScreen() {
   const inputRef = useRef(null);
 
-  // const { recentHistory } = useSearchStore();
-  // console.log(recentHistory);
+  const recentHistory = useSearchStore((state) => state.recentHistory);
+  const setRecentHistory = useSearchStore((state) => state.setRecentHistory);
+  const favouriteSearch = useSearchStore((state) => state.favouriteSearch);
+  const setFavouriteSearch = useSearchStore(
+    (state) => state.setFavouriteSearch,
+  );
 
   const [searchInput, setSearchInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [recentHistory, setRecentHistory] = useState([]);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -60,14 +65,32 @@ function SearchScreen() {
     if (!word.trim()) return;
 
     setLoading(true);
+    setResult(null);
 
     try {
       saveRecent(word);
       setSearchInput("");
-      const res = await searchWord(word);
-      const parseData = res[0];
-      const filteredData = filterData(parseData);
-      setResult(filteredData);
+
+      const [dictResponse, transResponse] = await Promise.all([
+        searchWord(word).catch((err) => {
+          console.error("Dictionary API error:", err);
+          return null;
+        }),
+        translateWord(word).catch((err) => {
+          console.error("Translation API error:", err);
+          return null;
+        }),
+      ]);
+
+      if (dictResponse && dictResponse.length > 0) {
+        const filteredData = filterData(dictResponse[0]);
+
+        if (transResponse) {
+          filteredData.hindi = transResponse.translated_text;
+        }
+
+        setResult(filteredData);
+      }
     } catch (error) {
       console.log(error);
     } finally {
@@ -90,6 +113,39 @@ function SearchScreen() {
     if (result?.audio) {
       player.seekTo(0);
       player.play();
+    }
+  };
+
+  const checkFavourite = (favourite) => {
+    return favouriteSearch.includes(favourite);
+  };
+
+  const handleFavourite = async (favourite) => {
+    if (!favourite) return;
+
+    const isFavourite = checkFavourite(favourite);
+
+    if (isFavourite) {
+      try {
+        const updated = favouriteSearch.filter((f) => f !== favourite);
+
+        await AsyncStorage.setItem("favouriteWord", JSON.stringify(updated));
+        setFavouriteSearch(updated);
+      } catch (error) {
+        console.error("Error removing word to favourites:", error);
+      }
+    } else {
+      try {
+        const updated = [
+          favourite,
+          ...favouriteSearch.filter((f) => f !== favourite),
+        ];
+
+        await AsyncStorage.setItem("favouriteWord", JSON.stringify(updated));
+        setFavouriteSearch(updated);
+      } catch (error) {
+        console.error("Error adding word to favourites:", error);
+      }
     }
   };
 
@@ -131,7 +187,7 @@ function SearchScreen() {
         {loading ? (
           <>
             <View>
-              <Text>Searching......</Text>
+              <ResultSkeletonLoader />
             </View>
           </>
         ) : result ? (
@@ -152,14 +208,16 @@ function SearchScreen() {
                 <Text style={[searchScreenStyle.resultWordTitle.word]}>
                   {result.word}
                 </Text>
-                <Text
-                  style={[
-                    searchScreenStyle.resultWordTitle.metaWord,
-                    searchScreenStyle.resultWordTitle.transalteWord,
-                  ]}
-                >
-                  Hindi Meaning
-                </Text>
+                {result?.hindi?.length !== 0 && (
+                  <Text
+                    style={[
+                      searchScreenStyle.resultWordTitle.metaWord,
+                      searchScreenStyle.resultWordTitle.transalteWord,
+                    ]}
+                  >
+                    {result.hindi}
+                  </Text>
+                )}
                 <View style={[searchScreenStyle.resultWordTitle.posContainer]}>
                   {result.partOfSpeech.map((pos, i) => (
                     <Text
@@ -250,10 +308,21 @@ function SearchScreen() {
                   searchScreenStyle.footerbtn,
                   searchScreenStyle.primarybtn,
                 ]}
+                onPress={() => handleFavourite(result.word)}
               >
-                <Ionicons name="bookmark-outline" size={18} color="#fff" />
+                <Ionicons
+                  name={
+                    checkFavourite(result?.word)
+                      ? "bookmark"
+                      : "bookmark-outline"
+                  }
+                  size={18}
+                  color="#fff"
+                />
                 <Text style={[searchScreenStyle.primarybtn.btnText]}>
-                  Add to favourite
+                  {checkFavourite(result?.word)
+                    ? "Remove favourite"
+                    : "Add to favourite"}
                 </Text>
               </TouchableOpacity>
 
@@ -317,6 +386,9 @@ function SearchScreen() {
                       >
                         {recent}
                       </Text>
+                      {checkFavourite(recent) && (
+                        <Ionicons name="heart-circle-outline" size={16} />
+                      )}
                       <Ionicons name="chevron-forward-outline" size={16} />
                     </TouchableOpacity>
                   ))
