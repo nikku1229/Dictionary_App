@@ -5,6 +5,7 @@ export const headerStyle = StyleSheet.create({
     padding: 20,
     alignItems: "center",
     width: "100%",
+    backgroundColor: "white",
   },
 
   headerTitle: {
