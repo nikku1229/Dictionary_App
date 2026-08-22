@@ -1,149 +1,107 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import {
   View,
   Text,
   TextInput,
   ScrollView,
   TouchableOpacity,
-  FlatList,
   Animated,
   StyleSheet,
-  Dimensions,
+  FlatList,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  alphabet,
-  dictionaryData,
-  searchDictionary,
-} from "../service/browserData";
+import { dictionaryData, searchDictionary } from "../service/browserData";
 
-const { height } = Dimensions.get("window");
+const getAllWords = () => {
+  const words = [];
+  Object.keys(dictionaryData).forEach((letter) => {
+    dictionaryData[letter].forEach((word, index) => {
+      words.push({
+        ...word,
+        letter: letter,
+        id: `${letter}-${word.word}-${index}`,
+      });
+    });
+  });
+  return words;
+};
+
+const WordItem = React.memo(({ item, isExpanded, onPress }) => {
+  return (
+    <View style={styles.wordItemContainer}>
+      <TouchableOpacity
+        style={styles.wordItem}
+        onPress={() => onPress(item.word)}
+        activeOpacity={0.7}
+      >
+        <View style={styles.wordLeft}>
+          <Text style={styles.wordLetter}>{item.letter}</Text>
+          <Text style={styles.wordText}>{item.word}</Text>
+        </View>
+        <Ionicons
+          name={isExpanded ? "chevron-up" : "chevron-down"}
+          size={20}
+          color="#666"
+        />
+      </TouchableOpacity>
+
+      {isExpanded && (
+        <Animated.View style={styles.meaningContainer}>
+          <Text style={styles.meaningText}>{item.meaning}</Text>
+        </Animated.View>
+      )}
+    </View>
+  );
+});
 
 export default function BrowserScreen() {
-  const [selectedLetter, setSelectedLetter] = useState("A");
   const [expandedWord, setExpandedWord] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
-  const scrollViewRef = useRef(null);
 
-  // For jump scroller animation
-  const scrollY = useRef(new Animated.Value(0)).current;
+  const allWords = useMemo(() => getAllWords(), []);
 
-  // Handle letter selection
-  const handleLetterSelect = (letter) => {
-    setSelectedLetter(letter);
-    setExpandedWord(null);
-    setIsSearching(false);
-    setSearchQuery("");
-    setSearchResults([]);
+  const handleWordPress = useCallback((word) => {
+    setExpandedWord((prev) => (prev === word ? null : word));
+  }, []);
 
-    // Scroll to top when letter changes
-    if (scrollViewRef.current) {
-      scrollViewRef.current.scrollTo({ y: 0, animated: true });
-    }
-  };
-
-  // Handle word click - toggle accordion
-  const handleWordPress = (word) => {
-    if (expandedWord === word) {
-      setExpandedWord(null);
-    } else {
-      setExpandedWord(word);
-    }
-  };
-
-  // Handle search
-  const handleSearch = (query) => {
+  const handleSearch = useCallback((query) => {
     setSearchQuery(query);
     if (query.trim()) {
       const results = searchDictionary(query);
-      setSearchResults(results);
+      const resultsWithId = results.map((item, index) => ({
+        ...item,
+        id: `${item.letter}-${item.word}-${index}-${Date.now()}`,
+      }));
+      setSearchResults(resultsWithId);
       setIsSearching(true);
     } else {
       setIsSearching(false);
       setSearchResults([]);
     }
-  };
+  }, []);
 
-  // Clear search
-  const clearSearch = () => {
+  const clearSearch = useCallback(() => {
     setSearchQuery("");
     setIsSearching(false);
     setSearchResults([]);
-  };
+  }, []);
 
-  // Render each word item with accordion
-  const renderWordItem = (item, index) => {
-    const isExpanded = expandedWord === item.word;
+  const renderItem = useCallback(
+    ({ item }) => {
+      return (
+        <WordItem
+          item={item}
+          isExpanded={expandedWord === item.word}
+          onPress={handleWordPress}
+        />
+      );
+    },
+    [expandedWord, handleWordPress],
+  );
 
-    return (
-      <View key={index} style={styles.wordItemContainer}>
-        <TouchableOpacity
-          style={styles.wordItem}
-          onPress={() => handleWordPress(item.word)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.wordText}>{item.word}</Text>
-          <Ionicons
-            name={isExpanded ? "chevron-up" : "chevron-down"}
-            size={20}
-            color="#666"
-          />
-        </TouchableOpacity>
-
-        {isExpanded && (
-          <Animated.View style={styles.meaningContainer}>
-            <Text style={styles.meaningText}>{item.meaning}</Text>
-          </Animated.View>
-        )}
-      </View>
-    );
-  };
-
-  // Render letter section
-  const renderLetterSection = (letter) => {
-    const words = dictionaryData[letter] || [];
-
-    return (
-      <View key={letter} style={styles.letterSection}>
-        <View style={styles.letterHeader}>
-          <Text style={styles.letterTitle}>{letter}</Text>
-        </View>
-        {words.map((item, index) => renderWordItem(item, index))}
-      </View>
-    );
-  };
-
-  // Render alphabet jump scroller
-  const renderJumpScroller = () => {
-    return (
-      <View style={styles.jumpScroller}>
-        {alphabet.map((letter) => (
-          <TouchableOpacity
-            key={letter}
-            style={[
-              styles.jumpScrollerItem,
-              selectedLetter === letter && styles.jumpScrollerItemActive,
-            ]}
-            onPress={() => handleLetterSelect(letter)}
-          >
-            <Text
-              style={[
-                styles.jumpScrollerText,
-                selectedLetter === letter && styles.jumpScrollerTextActive,
-              ]}
-            >
-              {letter}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-    );
-  };
-
-  // Render search results
-  const renderSearchResults = () => {
+  const renderSearchResults = useCallback(() => {
     if (!isSearching || searchResults.length === 0) {
       return (
         <View style={styles.noResultsContainer}>
@@ -162,10 +120,17 @@ export default function BrowserScreen() {
         <Text style={styles.searchResultsCount}>
           Found {searchResults.length} results
         </Text>
-        {searchResults.map((item, index) => renderWordItem(item, index))}
+        {searchResults.map((item, index) => (
+          <WordItem
+            key={item.id || `${item.word}-${index}`}
+            item={item}
+            isExpanded={expandedWord === item.word}
+            onPress={handleWordPress}
+          />
+        ))}
       </View>
     );
-  };
+  }, [isSearching, searchResults, searchQuery, expandedWord, handleWordPress]);
 
   return (
     <View style={styles.container}>
@@ -185,6 +150,7 @@ export default function BrowserScreen() {
           onChangeText={handleSearch}
           autoCapitalize="none"
           autoCorrect={false}
+          returnKeyType="search"
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={clearSearch} style={styles.clearButton}>
@@ -193,22 +159,30 @@ export default function BrowserScreen() {
         )}
       </View>
 
-      {/* Main Content */}
+      {/* Content */}
       <View style={styles.contentContainer}>
-        {/* Words List */}
-        <ScrollView
-          ref={scrollViewRef}
-          style={styles.wordsList}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.wordsListContent}
-        >
-          {isSearching
-            ? renderSearchResults()
-            : alphabet.map((letter) => renderLetterSection(letter))}
-        </ScrollView>
-
-        {/* Jump Scroller */}
-        {!isSearching && renderJumpScroller()}
+        {isSearching ? (
+          <ScrollView
+            style={styles.wordsList}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.wordsListContent}
+          >
+            {renderSearchResults()}
+          </ScrollView>
+        ) : (
+          <FlatList
+            data={allWords}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.wordsListContent}
+            initialNumToRender={20}
+            maxToRenderPerBatch={20}
+            windowSize={10}
+            removeClippedSubviews={true}
+            extraData={expandedWord}
+          />
+        )}
       </View>
     </View>
   );
@@ -217,7 +191,7 @@ export default function BrowserScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F5F5",
+    backgroundColor: "white",
   },
   searchContainer: {
     flexDirection: "row",
@@ -247,39 +221,24 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flex: 1,
-    flexDirection: "row",
+    paddingHorizontal: 16,
   },
   wordsList: {
     flex: 1,
   },
   wordsListContent: {
-    paddingBottom: 20,
+    paddingBottom: 10,
   },
-  letterSection: {
+  wordItemContainer: {
     backgroundColor: "#fff",
-    marginHorizontal: 16,
-    marginBottom: 12,
     borderRadius: 12,
+    marginBottom: 8,
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 1,
-  },
-  letterHeader: {
-    backgroundColor: "#007AFF",
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-  },
-  letterTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#fff",
-  },
-  wordItemContainer: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
   },
   wordItem: {
     flexDirection: "row",
@@ -288,6 +247,21 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     backgroundColor: "#fff",
+  },
+  wordLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+  },
+  wordLetter: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#007AFF",
+    backgroundColor: "#E8F0FE",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginRight: 12,
   },
   wordText: {
     fontSize: 16,
@@ -306,39 +280,8 @@ const styles = StyleSheet.create({
     color: "#555",
     lineHeight: 22,
   },
-  jumpScroller: {
-    position: "absolute",
-    right: 4,
-    top: 0,
-    bottom: 0,
-    justifyContent: "center",
-    paddingVertical: 10,
-    backgroundColor: "rgba(255,255,255,0.9)",
-    borderRadius: 20,
-    paddingHorizontal: 4,
-  },
-  jumpScrollerItem: {
-    width: 22,
-    height: 22,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 11,
-    marginVertical: 1,
-  },
-  jumpScrollerItemActive: {
-    backgroundColor: "#007AFF",
-  },
-  jumpScrollerText: {
-    fontSize: 10,
-    color: "#666",
-    fontWeight: "600",
-  },
-  jumpScrollerTextActive: {
-    color: "#fff",
-  },
   searchResultsContainer: {
     backgroundColor: "#fff",
-    marginHorizontal: 16,
     borderRadius: 12,
     padding: 16,
   },
