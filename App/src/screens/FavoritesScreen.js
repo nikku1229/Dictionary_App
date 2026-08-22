@@ -1,7 +1,6 @@
-import React, { useEffect } from "react";
 import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useNavigation } from "@react-navigation/native";
 
 import useSearchStore from "../store/useSearchStore";
 
@@ -10,22 +9,14 @@ import { searchScreenStyle } from "../../styles/screens/searchScreenStyle";
 import { favouriteScreenStyle } from "../../styles/screens/favouriteScreenStyle";
 
 function FavoritesScreen() {
-  const favouriteSearch = useSearchStore((state) => state.favouriteSearch);
-  const setFavouriteSearch = useSearchStore(
-    (state) => state.setFavouriteSearch,
-  );
+  const navigation = useNavigation();
 
-  useEffect(() => {
-    loadFavourite();
-  }, []);
+  const { favouriteSearch, handleSearch } = useSearchStore();
 
-  const loadFavourite = async () => {
-    try {
-      const stored = await AsyncStorage.getItem("favouriteWord");
-      if (stored && stored.length > 0) setFavouriteSearch(JSON.parse(stored));
-    } catch (error) {
-      console.error("Error loading favourite words:", err);
-    }
+  const navigateToHome = () => {
+    navigation.navigate("Search", {
+      screen: "Search",
+    });
   };
 
   return (
@@ -45,7 +36,10 @@ function FavoritesScreen() {
               <TouchableOpacity
                 key={index}
                 style={[searchScreenStyle.recentListCard]}
-                // onPress={() => handleSearch(fav)}
+                onPress={() => {
+                  navigateToHome();
+                  handleSearch(fav);
+                }}
               >
                 <Ionicons
                   name="heart"
@@ -59,14 +53,15 @@ function FavoritesScreen() {
               </TouchableOpacity>
             ))
           ) : (
-            <>
-              <View style={[searchScreenStyle.emptyList]}>
-                <Ionicons name="heart-circle" size={30} />
-                <Text style={[searchScreenStyle.emptyList.emptyListText]}>
-                  Add to see favourite
-                </Text>
-              </View>
-            </>
+            <View style={[searchScreenStyle.emptyList]}>
+              <Ionicons name="heart-circle" size={50} color="#ccc" />
+              <Text style={[searchScreenStyle.emptyList.emptyListText]}>
+                No Favorites Yet
+              </Text>
+              <Text style={searchScreenStyle.emptyListSubText}>
+                Add words to favorites from Search tab
+              </Text>
+            </View>
           )}
         </View>
       </ScrollView>

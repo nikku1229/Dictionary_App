@@ -25,6 +25,10 @@
     "web": {
       "favicon": "./assets/icon.png"
     },
-    "plugins": ["expo-audio"]
+    "plugins": [
+      "expo-audio",
+      "expo-font",
+      "expo-asset"
+    ]
   }
 }

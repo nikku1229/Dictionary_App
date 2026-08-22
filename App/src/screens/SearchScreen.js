@@ -1,16 +1,14 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useRef } from "react";
 import {
   View,
   Text,
   TextInput,
   ScrollView,
   TouchableOpacity,
-  FlatList,
   Linking,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer } from "expo-audio";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import ResultSkeletonLoader from "../components/loaders/ResultSkeletonLoader";
 
@@ -18,94 +16,23 @@ import { constStyles } from "../../styles/global/const";
 import { searchScreenStyle } from "../../styles/screens/searchScreenStyle";
 
 import useSearchStore from "../store/useSearchStore";
-import { searchWord, translateWord } from "../service/api";
-import { filterData } from "../utils/common";
 
 function SearchScreen() {
   const inputRef = useRef(null);
 
-  const recentHistory = useSearchStore((state) => state.recentHistory);
-  const setRecentHistory = useSearchStore((state) => state.setRecentHistory);
-  const favouriteSearch = useSearchStore((state) => state.favouriteSearch);
-  const setFavouriteSearch = useSearchStore(
-    (state) => state.setFavouriteSearch,
-  );
-
-  const [searchInput, setSearchInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
-
-  useEffect(() => {
-    loadRecentHistory();
-  }, []);
-
-  const loadRecentHistory = async () => {
-    try {
-      const stored = await AsyncStorage.getItem("recentHistory");
-      if (stored && stored.length > 0) {
-        setRecentHistory(JSON.parse(stored));
-      }
-    } catch (err) {
-      console.error("Error loading recent history:", err);
-    }
-  };
-
-  const saveRecent = async (word) => {
-    try {
-      let updated = [word, ...recentHistory.filter((w) => w !== word)];
-      if (updated.length > 20) updated = updated.slice(0, 20);
-      await AsyncStorage.setItem("recentHistory", JSON.stringify(updated));
-      setRecentHistory(updated);
-    } catch (error) {
-      console.error("Error saving recent word:", error);
-    }
-  };
-
-  const handleSearch = async (word) => {
-    if (!word.trim()) return;
-
-    setLoading(true);
-    setResult(null);
-
-    try {
-      saveRecent(word);
-      setSearchInput("");
-
-      const [dictResponse, transResponse] = await Promise.all([
-        searchWord(word).catch((err) => {
-          console.error("Dictionary API error:", err);
-          return null;
-        }),
-        translateWord(word).catch((err) => {
-          console.error("Translation API error:", err);
-          return null;
-        }),
-      ]);
-
-      if (dictResponse && dictResponse.length > 0) {
-        const filteredData = filterData(dictResponse[0]);
-
-        if (transResponse) {
-          filteredData.hindi = transResponse.translated_text;
-        }
-
-        setResult(filteredData);
-      }
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleClearRecent = async () => {
-    try {
-      await AsyncStorage.removeItem("recentHistory");
-      setRecentHistory([]);
-    } catch (error) {
-      console.error("Error clearing recent history:", error);
-    }
-  };
+  const {
+    searchInput,
+    setSearchInput,
+    loading,
+    result,
+    setResult,
+    recentHistory,
+    favouriteSearch,
+    handleSearch,
+    addToFavourite,
+    removeFromFavourite,
+    handleClearRecent,
+  } = useSearchStore();
 
   const player = useAudioPlayer(result?.audio || "");
 
@@ -123,30 +50,9 @@ function SearchScreen() {
   const handleFavourite = async (favourite) => {
     if (!favourite) return;
 
-    const isFavourite = checkFavourite(favourite);
-
-    if (isFavourite) {
-      try {
-        const updated = favouriteSearch.filter((f) => f !== favourite);
-
-        await AsyncStorage.setItem("favouriteWord", JSON.stringify(updated));
-        setFavouriteSearch(updated);
-      } catch (error) {
-        console.error("Error removing word to favourites:", error);
-      }
-    } else {
-      try {
-        const updated = [
-          favourite,
-          ...favouriteSearch.filter((f) => f !== favourite),
-        ];
-
-        await AsyncStorage.setItem("favouriteWord", JSON.stringify(updated));
-        setFavouriteSearch(updated);
-      } catch (error) {
-        console.error("Error adding word to favourites:", error);
-      }
-    }
+    checkFavourite(favourite)
+      ? removeFromFavourite(favourite)
+      : addToFavourite(favourite);
   };
 
   return (
@@ -349,15 +255,17 @@ function SearchScreen() {
                 Recent Searches
               </Text>
 
-              <TouchableOpacity
-                style={[searchScreenStyle.recentDeleteBtn]}
-                onPress={handleClearRecent}
-              >
-                <Ionicons name="trash-outline" size={12} color="white" />
-                <Text style={[searchScreenStyle.recentDeleteBtn.textColor]}>
-                  Clear
-                </Text>
-              </TouchableOpacity>
+              {recentHistory.length > 0 && (
+                <TouchableOpacity
+                  style={[searchScreenStyle.recentDeleteBtn]}
+                  onPress={handleClearRecent}
+                >
+                  <Ionicons name="trash-outline" size={12} color="white" />
+                  <Text style={[searchScreenStyle.recentDeleteBtn.textColor]}>
+                    Clear
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
 
             <ScrollView
